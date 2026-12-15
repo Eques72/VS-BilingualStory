@@ -49,35 +49,42 @@ internal sealed class BilingualStorySettingsDialog : GuiDialog
                 .AddStaticText(
                     "Secondary language",
                     CairoFont.WhiteSmallText(),
-                    ElementBounds.Fixed(0, 0, 300, 30)
+                    ElementBounds.Fixed(0, 42, 300, 30)
                 )
                 .AddDropDown(
                     LanguageValues,
                     LanguageNames,
                     selectedIndex,
                     OnLanguageChanged,
-                    ElementBounds.Fixed(0, 38, 300, 35),
+                    ElementBounds.Fixed(0, 80, 300, 35),
                     "language-dropdown"
                 )
                 .AddStaticText(
                     "Restart might be required for changes to take full effect.",
                     CairoFont.WhiteSmallText(),
-                    ElementBounds.Fixed(0, 82, 430, 30)
+                    ElementBounds.Fixed(0, 125, 430, 30)
                 )
                 .AddSmallButton(
                     "Save",
                     OnSave,
-                    ElementBounds.Fixed(0, 125, 130, 35),
+                    ElementBounds.Fixed(0, 168, 130, 35),
                     EnumButtonStyle.Normal
                 )
                 .AddSmallButton(
                     "Cancel",
                     OnCancel,
-                    ElementBounds.Fixed(145, 125, 130, 35),
+                    ElementBounds.Fixed(145, 168, 130, 35),
                     EnumButtonStyle.Normal
                 )
             .EndChildElements()
             .Compose();
+    }
+
+    public override void OnGuiOpened()
+    {
+        selectedLanguage = NormalizeLanguage(BilingualStoryModSystem.Config.SecondaryLanguage);
+        Compose();
+        base.OnGuiOpened();
     }
 
     private void OnLanguageChanged(string value, bool selected)

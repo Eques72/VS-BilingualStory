@@ -35,7 +35,6 @@ public sealed class BilingualStoryModSystem : ModSystem
         //TO DO - observe SecondaryLanguage with LastUsedSecondaryLanguage
         //TO DO - struct of langs instead of arbitrary values
         //TO DO - rename off to none
-        //TO DO - dialog desync selected lang on using toggle command.
         //TO DO - character limit
 
         base.StartClientSide(api);
