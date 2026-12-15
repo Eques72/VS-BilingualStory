@@ -1,0 +1,14 @@
+{
+    "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+    "type": "Code",
+    "modid": "bilingualstory",
+    "name": "BilingualStory",
+    "authors": [
+        "Eques72"
+    ],
+    "description": "Displays translations next to item, block and creature names.",
+    "version": "1.0.0",
+    "dependencies": {
+        "game": "1.22.0"
+    }
+}
