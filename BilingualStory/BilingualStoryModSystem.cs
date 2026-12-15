@@ -12,6 +12,8 @@ public sealed class BilingualStoryConfig
     public string SecondaryLanguage { get; set; } = "pl";
     public string Separator { get; set; } = " [";
     public string ClosingSeparator { get; set; } = "]";
+    public bool ShowMissingTranslationMarker { get; set; } = true;
+    public string MissingTranslationMarker { get; set; } = "_";
 }
 
 public sealed class BilingualStoryModSystem : ModSystem
@@ -90,11 +92,19 @@ public sealed class BilingualStoryModSystem : ModSystem
 
     internal static void AppendTranslation(ref string result, string? translation)
     {
-        if (string.IsNullOrWhiteSpace(translation)
-            || string.IsNullOrWhiteSpace(result)
+        if (string.IsNullOrWhiteSpace(result)
             || string.Equals(result, translation, StringComparison.Ordinal)
-            || result.Contains(translation, StringComparison.Ordinal))
+            || (!string.IsNullOrWhiteSpace(translation) && result.Contains(translation, StringComparison.Ordinal)))
         {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(translation))
+        {
+            if (Config.ShowMissingTranslationMarker && !string.IsNullOrEmpty(Config.MissingTranslationMarker))
+            {
+                result += Config.Separator + Config.MissingTranslationMarker + Config.ClosingSeparator;
+            }
             return;
         }
 
