@@ -12,11 +12,12 @@ public struct LanguageValues {
 
 public sealed class BilingualStoryConfig
 {
-    public string SecondaryLanguage { get; set; } = "off";
+    public string SecondaryLanguage { get; set; } = "en";
     public string Separator { get; set; } = " [";
     public string ClosingSeparator { get; set; } = "]";
     public bool ShowMissingTranslationMarker { get; set; } = true;
     public string MissingTranslationMarker { get; set; } = "_";
+    public int? CharacterLimit { get; set; } = null;
 }
 
 public sealed class BilingualStoryModSystem : ModSystem
@@ -29,13 +30,14 @@ public sealed class BilingualStoryModSystem : ModSystem
     private Harmony? harmony;
     private BilingualStorySettingsDialog? settingsDialog;
     internal static string LastUsedSecondaryLanguage = "";
+    private const int CHARACTER_MINIMUM_LEN = 50;
+    private const int TRANLATION_MINIMUM_LEN = 7;
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         //TO DO - observe SecondaryLanguage with LastUsedSecondaryLanguage
         //TO DO - struct of langs instead of arbitrary values
         //TO DO - rename off to none
-        //TO DO - character limit
 
         base.StartClientSide(api);
         clientApi = api;
@@ -51,6 +53,8 @@ public sealed class BilingualStoryModSystem : ModSystem
             Logger.Error("BilingualStory: could not load configuration, using defaults.");
             Logger.Error(exception);
         }
+
+        NormalizeConfiguration();
 
         settingsDialog = new BilingualStorySettingsDialog(api, Config, (language) => SaveConfiguration(api, language));
         api.Gui.RegisterDialog(settingsDialog);
@@ -104,6 +108,12 @@ public sealed class BilingualStoryModSystem : ModSystem
         Logger.Event("BilingualStory: settings saved. Changes will apply after restarting the game.");
     }
 
+    private static void NormalizeConfiguration()
+    {
+        if (Config.CharacterLimit.HasValue && Config.CharacterLimit.Value < CHARACTER_MINIMUM_LEN)
+            Config.CharacterLimit = null;
+    }
+
     public override void Dispose()
     {
         harmony?.UnpatchAll(HarmonyId);
@@ -143,7 +153,24 @@ public sealed class BilingualStoryModSystem : ModSystem
             return;
         }
 
+        if (Config.CharacterLimit is int characterLimit)
+            TrimTranslation(result.Length, ref translation, characterLimit);
+        
         result += Config.Separator + translation + Config.ClosingSeparator;
+    }
+
+    internal static void TrimTranslation(int result_len, ref string translation, int characterLimit)
+    {
+        int fullLength = result_len
+            + Config.Separator.Length
+            + translation.Length
+            + Config.ClosingSeparator.Length;
+        if(fullLength > characterLimit)
+        {
+            int availableCharacters = characterLimit - result_len - Config.Separator.Length - Config.ClosingSeparator.Length - 3;
+            int charactersToKeep = Math.Min(Math.Max(TRANLATION_MINIMUM_LEN, availableCharacters), translation.Length);
+            translation = translation[..charactersToKeep] + "...";
+        }
     }
 
     private TextCommandResult OnSettingsCommand(TextCommandCallingArgs args)
