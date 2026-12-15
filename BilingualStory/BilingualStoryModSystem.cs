@@ -7,9 +7,12 @@ using Vintagestory.API.Client;
 
 namespace BilingualStory;
 
+public struct LanguageValues {
+}
+
 public sealed class BilingualStoryConfig
 {
-    public string SecondaryLanguage { get; set; } = "pl";
+    public string SecondaryLanguage { get; set; } = "off";
     public string Separator { get; set; } = " [";
     public string ClosingSeparator { get; set; } = "]";
     public bool ShowMissingTranslationMarker { get; set; } = true;
@@ -21,12 +24,22 @@ public sealed class BilingualStoryModSystem : ModSystem
     internal const string HarmonyId = "bilingualstory.names";
     internal static BilingualStoryConfig Config { get; private set; } = new();
     internal static ILogger Logger { get; private set; } = null!;
+    private ICoreClientAPI? clientApi;
 
     private Harmony? harmony;
+    private BilingualStorySettingsDialog? settingsDialog;
+    internal static string LastUsedSecondaryLanguage = "";
 
     public override void StartClientSide(ICoreClientAPI api)
     {
+        //TO DO - observe SecondaryLanguage with LastUsedSecondaryLanguage
+        //TO DO - struct of langs instead of arbitrary values
+        //TO DO - rename off to none
+        //TO DO - dialog desync selected lang on using toggle command.
+        //TO DO - character limit
+
         base.StartClientSide(api);
+        clientApi = api;
         Logger = api.Logger;
 
         try
@@ -40,7 +53,20 @@ public sealed class BilingualStoryModSystem : ModSystem
             Logger.Error(exception);
         }
 
+        settingsDialog = new BilingualStorySettingsDialog(api, Config, (language) => SaveConfiguration(api, language));
+        api.Gui.RegisterDialog(settingsDialog);
+        api.ChatCommands.Create("bilingual")
+            .WithDescription("Open BilingualStory settings")
+            .RequiresPlayer()
+            .HandleWith(OnSettingsCommand);
+        api.ChatCommands.Create("bilingualtoggle")
+            .WithDescription("Toggle BilingualStory on and off")
+            .RequiresPlayer()
+            .HandleWith(OnToggleCommand);
+
+
         if (string.IsNullOrWhiteSpace(Config.SecondaryLanguage)
+            || IsOff()
             || string.Equals(Config.SecondaryLanguage, Lang.CurrentLocale, StringComparison.OrdinalIgnoreCase))
         {
             Logger.Event("BilingualStory: secondary language is disabled because it matches the primary language.");
@@ -57,6 +83,7 @@ public sealed class BilingualStoryModSystem : ModSystem
                 return;
             }
 
+            LastUsedSecondaryLanguage = IsOff() ? "" : Config.SecondaryLanguage;
             api.StoreModConfig(Config, "bilingualstory.json");
             harmony = new Harmony(HarmonyId);
             harmony.PatchAll(typeof(BilingualStoryModSystem).Assembly);
@@ -67,6 +94,15 @@ public sealed class BilingualStoryModSystem : ModSystem
             Logger.Error("BilingualStory: failed to load the secondary language or Harmony patches.");
             Logger.Error(exception);
         }
+    }
+
+    internal static void SaveConfiguration(ICoreClientAPI api, string secondaryLanguage)
+    {
+        if(!string.Equals(secondaryLanguage, "off", StringComparison.OrdinalIgnoreCase))
+            LastUsedSecondaryLanguage = secondaryLanguage;
+        Config.SecondaryLanguage = secondaryLanguage;
+        api.StoreModConfig(Config, "bilingualstory.json");
+        Logger.Event("BilingualStory: settings saved. Changes will apply after restarting the game.");
     }
 
     public override void Dispose()
@@ -110,6 +146,31 @@ public sealed class BilingualStoryModSystem : ModSystem
 
         result += Config.Separator + translation + Config.ClosingSeparator;
     }
+
+    private TextCommandResult OnSettingsCommand(TextCommandCallingArgs args)
+    {
+        settingsDialog?.TryOpen();
+        return TextCommandResult.Success();
+    }
+
+    private TextCommandResult OnToggleCommand(TextCommandCallingArgs args)
+    {
+        if(IsOff()) {
+            Config.SecondaryLanguage = String.IsNullOrEmpty(LastUsedSecondaryLanguage) ? "en" : LastUsedSecondaryLanguage; 
+            clientApi.StoreModConfig(Config, "bilingualstory.json");
+        }
+        else  {
+            LastUsedSecondaryLanguage = Config.SecondaryLanguage;
+            Config.SecondaryLanguage = "off";
+            clientApi.StoreModConfig(Config, "bilingualstory.json");
+        }      
+        return TextCommandResult.Success();
+    }
+
+    internal static bool IsOff()
+    {
+        return string.Equals(Config.SecondaryLanguage, "off", StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 [HarmonyPatch(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldItemName))]
@@ -118,7 +179,7 @@ internal static class CollectibleNamePatch
     [HarmonyPostfix]
     private static void Postfix(CollectibleObject __instance, ref string __result)
     {
-        if (__instance.Code == null) return;
+        if (__instance.Code == null || BilingualStoryModSystem.IsOff()) return;
 
         string type = __instance.ItemClass == EnumItemClass.Block ? "block" : "item";
         string key = $"{__instance.Code.Domain}:{type}-{__instance.Code.Path}";
@@ -132,7 +193,7 @@ internal static class EntityNamePatch
     [HarmonyPostfix]
     private static void Postfix(Entity __instance, ref string __result)
     {
-        if (__instance.Code == null) return;
+        if (__instance.Code == null || BilingualStoryModSystem.IsOff()) return;
 
         string creatureType = __instance.Alive ? "item-creature-" : "item-dead-creature-";
         string key = $"{__instance.Code.Domain}:{creatureType}{__instance.Code.Path}";
@@ -146,7 +207,7 @@ internal static class EntityPrefixNamePatch
     [HarmonyPostfix]
     private static void Postfix(Entity __instance, string? languageCode, ref string __result)
     {
-        if (__instance.Code == null
+        if (__instance.Code == null || BilingualStoryModSystem.IsOff()
             || string.Equals(languageCode, BilingualStoryModSystem.Config.SecondaryLanguage, StringComparison.OrdinalIgnoreCase))
         {
             return;
