@@ -7,7 +7,7 @@
         "Eques72"
     ],
     "description": "Displays translations next to item, block and creature names.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "dependencies": {
         "game": "1.22.0"
     }

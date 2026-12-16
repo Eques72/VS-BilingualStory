@@ -153,7 +153,11 @@ public sealed class BilingualStoryModSystem : ModSystem
 
     private static string GetSettingsStatus()
     {
-        string mainLanguage = Lang.CurrentLocale;
+        string mainLanguage = LanguageValues.Languages.TryGetValue(
+            Lang.CurrentLocale,
+            out string? mainLanguageName)
+                ? mainLanguageName
+                : Lang.CurrentLocale;
         string secondaryLanguage = IsOff()
             || string.IsNullOrWhiteSpace(Config.SecondaryLanguage)
             || string.Equals(Config.SecondaryLanguage, mainLanguage, StringComparison.OrdinalIgnoreCase)
@@ -162,7 +166,7 @@ public sealed class BilingualStoryModSystem : ModSystem
                     ? languageName
                     : Config.SecondaryLanguage;
 
-        return $"Main language: {mainLanguage}; secondary language: {secondaryLanguage}.";
+        return $"Main language: {mainLanguage}; Secondary language: {secondaryLanguage}.";
     }
 
     private static void NormalizeConfiguration()

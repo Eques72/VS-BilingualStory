@@ -1,7 +1,7 @@
 # BilingualStory
 
 A client-side [Vintage Story](https://www.vintagestory.at/) mod that displays a second language translation beside item, block, and creature names. 
-For example, an English name can appear as `Flint [Silex]` when French is selected as the secondary language.
+For example, an English name can appear as `Parsnip [Panais]` when French is selected as the secondary language.
 
 ## Features
 
@@ -16,7 +16,7 @@ For example, an English name can appear as `Flint [Silex]` when French is select
 ## Installation
 
 ### ModDB
-1. Visit [Mod Page]() and press install/download button.
+1. Visit [Mod Page](https://mods.vintagestory.at/bilingualstory) and press install/download button.
 
 ### Manual
 1. Download the latest `bilingualstory_<version>.zip` from the project's [GitHub Releases](../../releases) page.
@@ -75,4 +75,4 @@ The mod creates `ModConfig/bilingualstory.json` in the `VintagestoryData/ModConf
 - [Vintage Story](https://www.vintagestory.at/)
 - [Report a bug or request a feature](../../issues)
 - [Releases](../../releases)
-- [MIT License](LICENSE) *(the license file has not been added yet)*
+- [MIT License](LICENSE)
