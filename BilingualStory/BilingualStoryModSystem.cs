@@ -59,6 +59,7 @@ public sealed class BilingualStoryConfig
     public string ClosingSeparator { get; set; } = "]";
     public bool ShowMissingTranslationMarker { get; set; } = true;
     public string MissingTranslationMarker { get; set; } = "_";
+    // Soft limit: the minimum retained text and ellipsis can make the final name exceed it.
     public int? CharacterLimit { get; set; } = null;
 }
 
@@ -82,6 +83,7 @@ public sealed class BilingualStoryModSystem : ModSystem
         base.StartClientSide(api);
         clientApi = api;
         Logger = api.Logger;
+        api.Event.LevelFinalize += () => api.ShowChatMessage($"BilingualStory: {GetSettingsStatus()}");
 
         try
         {
@@ -146,6 +148,21 @@ public sealed class BilingualStoryModSystem : ModSystem
         Config.SecondaryLanguage = secondaryLanguage;
         api.StoreModConfig(Config, "bilingualstory.json");
         Logger.Event("BilingualStory: settings saved. Changes will apply after restarting the game.");
+        api.ShowChatMessage($"BilingualStory: {GetSettingsStatus()} Full changes may apply only after restarting the game.");
+    }
+
+    private static string GetSettingsStatus()
+    {
+        string mainLanguage = Lang.CurrentLocale;
+        string secondaryLanguage = IsOff()
+            || string.IsNullOrWhiteSpace(Config.SecondaryLanguage)
+            || string.Equals(Config.SecondaryLanguage, mainLanguage, StringComparison.OrdinalIgnoreCase)
+                ? "Off"
+                : LanguageValues.Languages.TryGetValue(Config.SecondaryLanguage, out string? languageName)
+                    ? languageName
+                    : Config.SecondaryLanguage;
+
+        return $"Main language: {mainLanguage}; secondary language: {secondaryLanguage}.";
     }
 
     private static void NormalizeConfiguration()
@@ -201,6 +218,7 @@ public sealed class BilingualStoryModSystem : ModSystem
 
     internal static void TrimTranslation(int result_len, ref string translation, int characterLimit)
     {
+        // Intentionally a soft limit: the minimum translation length and ellipsis may exceed it.
         int fullLength = result_len
             + Config.Separator.Length
             + translation.Length
@@ -223,13 +241,15 @@ public sealed class BilingualStoryModSystem : ModSystem
     {
         if(IsOff()) {
             Config.SecondaryLanguage = String.IsNullOrEmpty(LastUsedSecondaryLanguage) ? "en" : LastUsedSecondaryLanguage; 
-            clientApi.StoreModConfig(Config, "bilingualstory.json");
+            clientApi?.StoreModConfig(Config, "bilingualstory.json");
         }
         else  {
             LastUsedSecondaryLanguage = Config.SecondaryLanguage;
             Config.SecondaryLanguage = LanguageValues.Off;
-            clientApi.StoreModConfig(Config, "bilingualstory.json");
+            clientApi?.StoreModConfig(Config, "bilingualstory.json");
         }      
+        if (clientApi != null)
+            clientApi.ShowChatMessage($"BilingualStory: {GetSettingsStatus()} Full changes may apply only after restarting the game.");
         return TextCommandResult.Success();
     }
 
