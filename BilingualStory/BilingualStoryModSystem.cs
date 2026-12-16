@@ -4,10 +4,52 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Client;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace BilingualStory;
 
-public struct LanguageValues {
+readonly public struct LanguageValues {
+    public const string Off = "off";
+    public static readonly Dictionary<string, string> Languages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = "English",
+        ["ar"] = "Arabic",
+        ["be"] = "Беларуская",
+        ["bg"] = "български",
+        ["cs"] = "Čech",
+        ["da"] = "Dansk",
+        ["nl"] = "Nederlands",
+        ["fi"] = "Viimeistely",
+        ["fr"] = "Français",
+        ["de"] = "Deutsch",
+        ["hu"] = "Magyar",
+        ["eo"] = "Esperanto",
+        ["is"] = "Íslenska",
+        ["it"] = "Italiano",
+        ["ja"] = "Japanese",
+        ["ko"] = "Korean",
+        ["lt"] = "Lietuvių",
+        ["no"] = "Norsk",
+        ["pl"] = "Polski",
+        ["pt-pt"] = "Português",
+        ["pt-br"] = "Português, brasileira",
+        ["ru"] = "Русский",
+        ["sr"] = "Српски",
+        ["es-es"] = "Español",
+        ["es-419"] = "Español, latinoamerica",
+        ["sk"] = "Slovensky",
+        ["sv-se"] = "Svenska",
+        ["th"] = "Thai",
+        ["tr"] = "Türkçe",
+        ["uk"] = "Українська",
+        ["vi"] = "Tiếng Việt",
+        ["zh-cn"] = "Chinese Simplified",
+        ["zh-tw"] = "Chinese Traditional",
+    };
+
+    public static readonly string[] Codes = new[] { Off }.Concat(Languages.Keys).ToArray();
+    public static readonly string[] Names = new[] { "None" }.Concat(Languages.Values).ToArray();
 }
 
 public sealed class BilingualStoryConfig
@@ -30,14 +72,12 @@ public sealed class BilingualStoryModSystem : ModSystem
     private Harmony? harmony;
     private BilingualStorySettingsDialog? settingsDialog;
     internal static string LastUsedSecondaryLanguage = "";
-    private const int CHARACTER_MINIMUM_LEN = 50;
-    private const int TRANLATION_MINIMUM_LEN = 7;
+    private const int CHARACTER_MINIMUM_LEN = 45;
+    private const int TRANLATION_MINIMUM_LEN = 5;
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         //TO DO - observe SecondaryLanguage with LastUsedSecondaryLanguage
-        //TO DO - struct of langs instead of arbitrary values
-        //TO DO - rename off to none
 
         base.StartClientSide(api);
         clientApi = api;
@@ -101,7 +141,7 @@ public sealed class BilingualStoryModSystem : ModSystem
 
     internal static void SaveConfiguration(ICoreClientAPI api, string secondaryLanguage)
     {
-        if(!string.Equals(secondaryLanguage, "off", StringComparison.OrdinalIgnoreCase))
+        if(!string.Equals(secondaryLanguage, LanguageValues.Off, StringComparison.OrdinalIgnoreCase))
             LastUsedSecondaryLanguage = secondaryLanguage;
         Config.SecondaryLanguage = secondaryLanguage;
         api.StoreModConfig(Config, "bilingualstory.json");
@@ -187,7 +227,7 @@ public sealed class BilingualStoryModSystem : ModSystem
         }
         else  {
             LastUsedSecondaryLanguage = Config.SecondaryLanguage;
-            Config.SecondaryLanguage = "off";
+            Config.SecondaryLanguage = LanguageValues.Off;
             clientApi.StoreModConfig(Config, "bilingualstory.json");
         }      
         return TextCommandResult.Success();
@@ -195,7 +235,7 @@ public sealed class BilingualStoryModSystem : ModSystem
 
     internal static bool IsOff()
     {
-        return string.Equals(Config.SecondaryLanguage, "off", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(Config.SecondaryLanguage, LanguageValues.Off, StringComparison.OrdinalIgnoreCase);
     }
 }
 

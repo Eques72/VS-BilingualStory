@@ -6,9 +6,6 @@ namespace BilingualStory;
 
 internal sealed class BilingualStorySettingsDialog : GuiDialog
 {
-    private static readonly string[] LanguageValues = { "off", "pl", "fr", "gb" };
-    private static readonly string[] LanguageNames = { "OFF", "Polski (pl)", "Français (fr)", "English (gb)" };
-
     private readonly Action<string> saveSettings;
     private string selectedLanguage;
 
@@ -25,19 +22,19 @@ internal sealed class BilingualStorySettingsDialog : GuiDialog
 
     private static string NormalizeLanguage(string? language)
     {
-        if (string.IsNullOrWhiteSpace(language)) return "off";
+        if (string.IsNullOrWhiteSpace(language)) return LanguageValues.Off;
 
-        foreach (string value in LanguageValues)
+        foreach (string value in LanguageValues.Codes)
         {
             if (string.Equals(value, language, StringComparison.OrdinalIgnoreCase)) return value;
         }
 
-        return "off";
+        return LanguageValues.Off;
     }
 
     private void Compose()
     {
-        int selectedIndex = Array.IndexOf(LanguageValues, selectedLanguage);
+        int selectedIndex = Array.IndexOf(LanguageValues.Codes, selectedLanguage);
         ElementBounds backgroundBounds = ElementStdBounds.DialogBackground()
             .WithFixedPadding(GuiStyle.ElementToDialogPadding);
 
@@ -52,8 +49,8 @@ internal sealed class BilingualStorySettingsDialog : GuiDialog
                     ElementBounds.Fixed(0, 42, 300, 30)
                 )
                 .AddDropDown(
-                    LanguageValues,
-                    LanguageNames,
+                    LanguageValues.Codes,
+                    LanguageValues.Names,
                     selectedIndex,
                     OnLanguageChanged,
                     ElementBounds.Fixed(0, 80, 300, 35),
